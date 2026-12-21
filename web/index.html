@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10222b" />
+    <title>Tickloom · 투자 리서치</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./theme.css" />
+    <script type="module" src="./main.mjs"></script>
+  </head>
+  <body>
+    <a href="#content" class="skip">본문으로 이동</a>
+    <header>
+      <div class="wrap mast">
+        <a href="#home" class="brand"
+          ><img src="./mark.svg" width="34" height="34" alt="" />Tickloom</a
+        >
+        <nav aria-label="주 메뉴">
+          <a href="#home">포트폴리오</a><a href="#markets">종목 탐색</a>
+          <a href="#lab">전략 검증</a><a href="#spread">거래소 비교</a>
+        </nav>
+        <div id="tools" class="row"></div>
+      </div>
+    </header>
+    <main id="content" class="wrap" tabindex="-1"></main>
+    <footer class="wrap">
+      <span>Tickloom &nbsp; / &nbsp; Research Desk</span
+      ><span>분석 전용 · 주문 전송 없음</span>
+    </footer>
+    <dialog aria-labelledby="dialog-title" id="sheet"></dialog>
+    <aside id="toast" role="status"></aside>
+    <noscript>분석 화면을 사용하려면 JavaScript를 켜주세요.</noscript>
+  </body>
+</html>

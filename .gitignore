@@ -1,0 +1,17 @@
+*
+!/.gitignore
+!/package.json
+!/README.md
+!/server.mjs
+!/web/
+!/web/*.mjs
+!/web/*.css
+!/web/*.html
+!/web/*.svg
+!/test/
+!/test/*.test.mjs
+!/docs/
+!/docs/*.md
+!/docs/*.svg
+!/lib/
+!/lib/*.mjs
