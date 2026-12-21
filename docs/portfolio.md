@@ -1,4 +1,4 @@
-# Foliotape | 내 포트폴리오
+# StockFolio | 내 포트폴리오
 
 ## 사용
 

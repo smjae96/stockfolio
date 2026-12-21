@@ -1,6 +1,42 @@
 # Local assets
 
-Foliotape is independent of all companies identified in the quote list. Names and logos are for identification only, not endorsements. Some groups share a mark; tickers disambiguate securities. ETFs use text.
+StockFolio is independent of all companies identified in the quote list. Names and logos are for identification only, not endorsements. Some groups share a mark; tickers disambiguate securities. ETFs may display issuer marks. Unknown marks fall back to text.
+
+The SK hynix mark (000660) comes from the [SK hynix newsroom](https://news.skhynix.com/en/wp-content/themes/skhynix/assets/images/ico_favi_bg_white.png). The other local PNGs in the stock picker are cached from [LogoAPI](https://logoapi.sh/) for company identification inside this application ([terms](https://logoapi.sh/terms)). U.S. symbols use `/ticker/{symbol}.png`; Korean codes use `/{domain}.png` as listed below. See [the display mappings](../web/emblems.mjs) for shared marks. These assets are not a standalone logo service or a grant of trademark rights.
+
+<details>
+<summary>Sources by Korean symbol</summary>
+
+| Symbol | Domain |
+| --- | --- |
+| 000150 | doosan.com |
+| 003490 | koreanair.com |
+| 003670 | poscofuturem.com |
+| 005490 | posco.com |
+| 011200 | hmm21.com |
+| 012450 | hanwhaaerospace.com |
+| 017670 | sktelecom.com |
+| 028300 | hlbkorea.com |
+| 030200 | kt.com |
+| 034020 | doosanenerbility.com |
+| 034730 | sk.com |
+| 035900 | jype.com |
+| 036570 | ncsoft.com |
+| 042700 | hanmisemi.com |
+| 047050 | poscointl.com |
+| 055550 | shinhan.com |
+| 068270 | celltrion.com |
+| 086790 | hanafn.com |
+| 090430 | apgroup.com |
+| 096770 | skinnovation.com |
+| 105560 | kbfg.com |
+| 259960 | krafton.com |
+| 316140 | woorifg.com |
+| 329180 | hhi.co.kr |
+| 352820 | hybecorp.com |
+| 377300 | kakaopay.com |
+
+</details>
 
 The offline SVG paths in web/brands.mjs come from [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0-1.0, [disclaimer](https://simpleicons.org/disclaimer/)). Source version follows each path: 16 = 16.41.0, 11 = 11.15.0. Trademarks remain those of their respective owners.
 

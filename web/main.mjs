@@ -715,7 +715,7 @@ function download() {
   anchor.href = URL.createObjectURL(
     new Blob([data.join("\n")], { type: "text/csv" }),
   );
-  anchor.download = "foliotape-simulation.csv";
+  anchor.download = "stockfolio-simulation.csv";
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
 }
@@ -735,7 +735,7 @@ function render() {
   document.querySelectorAll("nav a").forEach((a) => {
     if (a.hash === "#" + page) {
       a.setAttribute("aria-current", "page");
-      document.title = a.textContent + " · Foliotape";
+      document.title = a.textContent + " · StockFolio";
     } else a.removeAttribute("aria-current");
   });
   ({ home, lab, markets, spread })[page]();

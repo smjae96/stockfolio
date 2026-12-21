@@ -1,13 +1,28 @@
 {
-  "name": "foliotape",
-  "version": "3.0.0",
+  "name": "stockfolio",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24.0.0" },
   "scripts": {
+    "build": "esbuild src/main.tsx --bundle --format=esm --target=es2022 --jsx=automatic --minify --legal-comments=inline --outfile=web/stocks.mjs",
+    "check": "tsc --noEmit",
+    "prestart": "npm run build",
+    "preconnect": "npm run build",
     "start": "node stocks.mjs",
     "connect": "node stocks.mjs --connect",
     "lab": "node server.mjs",
+    "pretest": "npm run check && npm run build",
     "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
   }
 }

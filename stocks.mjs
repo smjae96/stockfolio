@@ -15,7 +15,7 @@ export function start(kr, us, readLocal = null) {
     process.exitCode = 1;
   });
   server.listen(4318, "127.0.0.1", () =>
-    console.log("Foliotape Stocks  →  http://127.0.0.1:4318  · 종료 Ctrl+C"),
+    console.log("StockFolio  →  http://127.0.0.1:4318  · 종료 Ctrl+C"),
   );
   return server;
 }

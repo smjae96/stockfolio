@@ -1,11 +1,19 @@
 *
 !/.gitignore
 !/package.json
+!/package-lock.json
+!/tsconfig.json
+!/src/
+!/src/*.ts
+!/src/*.tsx
+!/web/logos/
+!/web/logos/*.png
 !/README.md
 !/server.mjs
 !/stocks.mjs
 !/web/
 !/web/*.mjs
+/web/stocks.mjs
 !/web/*.css
 !/web/*.html
 !/web/*.svg
@@ -14,6 +22,7 @@
 !/docs/
 !/docs/*.md
 !/docs/*.svg
+!/docs/*.png
 !/lib/
 !/lib/*.mjs
 

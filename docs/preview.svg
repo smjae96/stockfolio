@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1220" height="505" viewBox="0 0 1220 505" font-family="Segoe UI,Arial,sans-serif">
-<title>Foliotape · simulated six-month portfolio versus a fictional benchmark</title>
+<title>StockFolio · simulated six-month portfolio versus a fictional benchmark</title>
 <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#04b995" stop-opacity=".25"/><stop offset="1" stop-color="#04b995" stop-opacity=".01"/></linearGradient></defs>
 <rect width="1220" height="505" fill="#f4f6f8" rx="14"/>
 <path d="M0 0H1220V70H0Z" fill="#10232c"/>
 <path transform="translate(26 14)" fill="#00bc90" d="M8 4h31l-5 8H3zM13 15h10L10 36H0zM26 15h10L23 36H13z"/>
-<text x="73" y="44" fill="white" font-size="29" font-weight="700">Foliotape</text><text x="300" y="42" fill="white" font-size="17" font-weight="600">Portfolio</text><text x="445" y="42" fill="#c3d4db" font-size="17" font-weight="600">Markets</text><text x="590" y="42" fill="#c3d4db" font-size="17" font-weight="600">Backtest</text><text x="735" y="42" fill="#c3d4db" font-size="17" font-weight="600">Order books</text><text x="1040" y="41" fill="#8cf3d2" font-size="15" font-weight="600">SYNTHETIC DATA</text>
+<text x="73" y="44" fill="white" font-size="29" font-weight="700">StockFolio</text><text x="300" y="42" fill="white" font-size="17" font-weight="600">Portfolio</text><text x="445" y="42" fill="#c3d4db" font-size="17" font-weight="600">Markets</text><text x="590" y="42" fill="#c3d4db" font-size="17" font-weight="600">Backtest</text><text x="735" y="42" fill="#c3d4db" font-size="17" font-weight="600">Order books</text><text x="1040" y="41" fill="#8cf3d2" font-size="15" font-weight="600">SYNTHETIC DATA</text>
 <path stroke="#27d7aa" stroke-width="4" d="M300 68h72"/>
 <rect x="22" y="92" width="770" height="389" rx="16" fill="white"/>
 <rect x="812" y="92" width="386" height="389" rx="16" fill="white"/>

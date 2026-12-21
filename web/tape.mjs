@@ -62,7 +62,7 @@ export function tapeChart(host, bars, sma, { cost, defend, precision, kind }) {
   for (const [v, , col] of inRange)
     svg += `<path d="M0 ${y(v)}H${rw}" stroke="${col}" stroke-width="1.3" stroke-dasharray="5 3"/>`;
 
-  host.innerHTML = `<div class="quote-legend"></div><svg viewBox="0 0 ${w} ${h}" class="chart-svg" tabindex="0" role="img" aria-label="완료 일봉과 거래량. 좌우 화살표로 기준일 이동">${svg}<path class="cursor" stroke="var(--muted)" stroke-dasharray="3 2" d="M0 0V${h - 20}"/></svg><div class="legend"><span>거래량</span><span class="ma">20일선</span>${lines.map(([v, t, c]) => `<span style="color:${c}">┄ ${t} ${fmt(v, precision)}${inRange.some((a) => a[0] === v) ? "" : " (범위 밖)"}</span>`).join("")}</div>`;
+  host.innerHTML = `<div class="quote-legend"></div><svg viewBox="0 0 ${w} ${h}" class="chart-svg" tabindex="0" role="img" aria-label="${kind === "line" ? "종가 추이" : "일봉 차트"}와 거래량. 좌우 화살표로 날짜 이동">${svg}<path class="cursor" stroke="var(--muted)" stroke-dasharray="3 2" d="M0 0V${h - 20}"/></svg><div class="legend"><span>거래량</span><span class="ma">20일선</span>${lines.map(([v, t, c]) => `<span style="color:${c}">┄ ${t} ${fmt(v, precision)}${inRange.some((a) => a[0] === v) ? "" : " (범위 밖)"}</span>`).join("")}</div>`;
   let idx = count - 1;
   const move = (i) => {
     idx = Math.max(0, Math.min(count - 1, i));
@@ -70,7 +70,13 @@ export function tapeChart(host, bars, sma, { cost, defend, precision, kind }) {
     host
       .querySelector(".cursor")
       .setAttribute("transform", `translate(${x(idx)} 0)`);
-    host.firstChild.innerHTML = `<b>${date(b.time)}</b>${["시", "고", "저", "종"].map((k, i) => `<span>${k} <b>${fmt([b.open, b.high, b.low, b.close][i], precision)}</b></span>`).join("")}<span>거래량 <b>${fmt(b.volume)}</b></span>`;
+    host.firstChild.innerHTML = `<b>${date(b.time)}</b>${Object.entries(
+      kind === "line"
+        ? { 종가: b.close }
+        : { 시가: b.open, 고가: b.high, 저가: b.low, 종가: b.close },
+    )
+      .map(([k, n]) => `<span>${k} <b>${fmt(n, precision)}</b></span>`)
+      .join("")}<span>거래량 <b>${fmt(b.volume)}</b></span>`;
   };
   move(idx);
   const el = host.querySelector("svg");
@@ -83,6 +89,7 @@ export function tapeChart(host, bars, sma, { cost, defend, precision, kind }) {
           pitch,
       ),
     );
+  el.onpointerdown = el.onpointermove;
   el.onpointerleave = () => move(count - 1);
   el.onkeydown = (e) => {
     if (["ArrowLeft", "ArrowRight"].includes(e.key)) {

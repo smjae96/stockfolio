@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#faf9f6" />
-    <title>Foliotape · 주식 리서치</title>
+    <title>StockFolio · 주식 리서치</title>
     <link rel="icon" href="./mark.svg" />
     <link
       rel="preload"
@@ -17,31 +17,7 @@
     <script type="module" src="./stocks.mjs"></script>
   </head>
   <body>
-    <a class="skip" href="#content">본문으로 이동</a>
-    <header>
-      <div class="wrap mast">
-        <a class="brand" href="#market"
-          ><img src="./mark.svg" width="34" height="34" alt="" />Foliotape</a
-        >
-        <nav aria-label="주 메뉴">
-          <a href="#market">시세</a>
-          <a href="#portfolio">내 포트폴리오</a>
-          <a href="#signals">종목 스캔</a>
-          <a href="#strategy">전략 검증</a>
-        </nav>
-        <div id="tools" class="row"></div>
-      </div>
-    </header>
-    <div id="strip" aria-label="관심 시세"></div>
-    <main class="wrap" tabindex="-1" id="content">
-      <div id="top"></div>
-      <div id="workspace"><p role="status">시세 공급자 확인 중…</p></div>
-    </main>
-    <dialog id="modal" aria-labelledby="caption"></dialog>
-    <aside id="toast" role="status"></aside>
-    <footer class="wrap">
-      <span>Foliotape &nbsp; / &nbsp; Equity Research</span
-      ><span>시세 조회 전용 · 주문 및 계좌 접근 없음</span>
-    </footer>
+    <div id="app"><p class="wrap" role="status">시세 공급자 확인 중…</p></div>
+    <noscript>StockFolio를 사용하려면 JavaScript를 켜세요.</noscript>
   </body>
 </html>

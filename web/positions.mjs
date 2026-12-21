@@ -65,12 +65,14 @@ export function readPositions(text) {
   );
 }
 
-export function plan(
-  bars,
-  quote,
-  holding,
-  { now = Date.now(), virtual = false, issue = null, budget = null } = {},
-) {
+/** @param {{now?:number, virtual?:boolean, issue?:string|null, budget?:number|null}} [options] */
+export function plan(bars, quote, holding, options = {}) {
+  const {
+    now = Date.now(),
+    virtual = false,
+    issue = null,
+    budget = null,
+  } = options;
   const scan = screen(bars, quote, now);
   const live =
     !virtual && isFreshTrade(quote, now) && Number.isFinite(quote.price);
@@ -84,6 +86,7 @@ export function plan(
   });
   if (blocked) return paused(blocked);
   const { x, liveHigh } = scan;
+  if (!x || liveHigh == null) return paused("일봉 확인 필요");
   const { lastClose, sma20, sma50, sma150, atr14: atr, rsi14, volumeRatio } = x;
   if (
     !Number.isFinite(atr) ||
