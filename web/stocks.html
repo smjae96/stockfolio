@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10232c" />
+    <title>Tickloom · 주식 리서치</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./theme.css" />
+    <link rel="stylesheet" href="./stocks.css" />
+    <script type="module" src="./stocks.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">본문으로 이동</a>
+    <header>
+      <div class="wrap mast">
+        <a class="brand" href="#market"
+          ><img src="./mark.svg" width="34" height="34" alt="" />Tickloom</a
+        >
+        <nav aria-label="주 메뉴">
+          <a href="#market">관심 종목</a>
+          <a href="#signals">조건 추천</a>
+          <a href="#strategy">전략 검증</a>
+        </nav>
+        <div id="tools" class="row"></div>
+      </div>
+    </header>
+    <main class="wrap" tabindex="-1" id="content">
+      <div id="top"></div>
+      <div id="workspace"><p role="status">시세 공급자 확인 중…</p></div>
+    </main>
+    <dialog id="modal" aria-labelledby="caption"></dialog>
+    <aside id="toast" role="status"></aside>
+    <footer class="wrap">
+      <span>Tickloom &nbsp; / &nbsp; Stocks</span
+      ><span>시세 조회 전용 · 주문 및 계좌 접근 없음</span>
+    </footer>
+  </body>
+</html>

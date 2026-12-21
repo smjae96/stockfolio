@@ -1,0 +1,225 @@
+#connection,
+.choices,
+.rules,
+.btn,
+.chart-head,
+#connection button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#connection {
+  margin-top: 9px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+#connection button,
+#count {
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 550;
+}
+#connection i {
+  background: #d69835;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+#connection .connected {
+  background: var(--green);
+}
+#tools .link {
+  color: #d6e6ec;
+}
+#quote {
+  margin: 12px 0 26px;
+  min-height: 76px;
+}
+.balance b {
+  font-size: 18px;
+  vertical-align: middle;
+  letter-spacing: -0.02em;
+}
+.subline {
+  gap: 8px;
+  line-height: 1.6;
+}
+.subline .badge {
+  border: 0;
+  margin: 0;
+  padding: 3px 8px;
+}
+.watch .ticker {
+  padding: 18px 22px;
+  min-height: 78px;
+}
+.watch .ticker[aria-pressed="true"] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--green);
+}
+.watch .name {
+  min-width: 0;
+  flex: 1;
+}
+.watch .name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.name .kor {
+  background: #315587;
+}
+.name .usd {
+  background: #0c7a6b;
+}
+.watch .name b {
+  flex-shrink: 0;
+}
+.watch .spark {
+  width: 50px;
+}
+.watch .value {
+  min-width: 90px;
+}
+.watch p {
+  border-top: 1px solid var(--line);
+  padding: 14px 22px;
+  font-size: 12px;
+  margin: 0;
+}
+.origin {
+  font-size: 12px;
+  margin: 15px 0;
+}
+.chart-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#chart .stats {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  justify-content: space-between;
+  gap: 14px;
+}
+#chart .legend {
+  margin: 0;
+}
+#chart .empty {
+  min-height: 210px;
+  display: grid;
+  place-items: center;
+}
+.choices {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.choices button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px;
+}
+.choices button:hover {
+  color: var(--green);
+  background: var(--tint);
+}
+.guide {
+  margin-top: 20px;
+}
+.rules {
+  gap: 26px;
+  align-items: start;
+  margin-top: 22px;
+}
+.rules div {
+  flex: 1;
+}
+.guide strong {
+  color: var(--green);
+}
+.welcome {
+  margin-bottom: 22px;
+}
+#controls label {
+  min-width: 100px;
+}
+#controls label:first-child {
+  min-width: 152px;
+}
+#rows .badge {
+  margin: 3px 0;
+}
+#quote .badge:not(.ok),
+#rows .badge:not(.ok) {
+  background: #fff3d9;
+  color: #875300;
+}
+.watch .value small {
+  font-size: 11px;
+}
+.watch .value {
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .watch .spark {
+    display: none;
+  }
+}
+#modal {
+  max-height: 88dvh;
+  overflow: auto;
+}
+@media (max-width: 620px) {
+  .rules {
+    display: block;
+  }
+  .watch .ticker {
+    padding: 15px 17px;
+  }
+  .watch .spark {
+    width: 42px;
+  }
+  .heading {
+    gap: 14px;
+  }
+  .heading .row {
+    width: 100%;
+  }
+  .heading .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .subline {
+    font-size: 11px;
+  }
+  #workspace .panel > .flex {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .instrument .flex {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .balance b {
+    font-size: 15px;
+  }
+  #connection {
+    gap: 7px;
+    align-items: start;
+    flex-direction: column;
+  }
+  #controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #controls label:first-child,
+  #controls .btn {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 380px) {
+  .watch .spark {
+    display: none;
+  }
+}

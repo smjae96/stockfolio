@@ -1,11 +1,13 @@
 {
   "name": "tickloom",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24.0.0" },
   "scripts": {
-    "start": "node server.mjs",
+    "start": "node stocks.mjs",
+    "connect": "node stocks.mjs --connect",
+    "lab": "node server.mjs",
     "test": "node --test test/*.test.mjs"
   }
 }
