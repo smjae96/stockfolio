@@ -178,7 +178,7 @@ test("Local HTTP allows only approved same-origin, read-only routes", async (t) 
   await once(app, "listening");
   t.after(() => app.close());
   const url = "http://127.0.0.1:" + app.address().port;
-  const headers = { "X-Tickloom": "stocks" };
+  const headers = { "X-Foliotape": "stocks" };
   const run = (path, options = {}) =>
     fetch(url + path, { headers, ...options });
   for (const path of ["/stocks.mjs", "/signals.mjs", "/", "/market/status"])

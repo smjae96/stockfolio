@@ -16,3 +16,6 @@
 !/docs/*.svg
 !/lib/
 !/lib/*.mjs
+
+
+!/web/PretendardVariable.woff2

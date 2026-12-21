@@ -102,6 +102,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   createApp(fileURLToPath(new URL("./samples.sqlite", import.meta.url))).listen(
     4317,
     "127.0.0.1",
-    () => console.log("Tickloom → http://127.0.0.1:4317"),
+    () => console.log("Foliotape → http://127.0.0.1:4317"),
   );
 }

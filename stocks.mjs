@@ -4,8 +4,8 @@ import { pathToFileURL } from "node:url";
 import { brokers } from "./lib/brokers.mjs";
 import { createStockServer } from "./lib/studio.mjs";
 
-export function start(kr, us) {
-  const server = createStockServer(brokers(kr, us));
+export function start(kr, us, readLocal = null) {
+  const server = createStockServer(brokers(kr, us), readLocal);
   server.on("error", (e) => {
     console.error(
       e.code === "EADDRINUSE"
@@ -15,7 +15,7 @@ export function start(kr, us) {
     process.exitCode = 1;
   });
   server.listen(4318, "127.0.0.1", () =>
-    console.log("Tickloom Stocks  →  http://127.0.0.1:4318  · 종료 Ctrl+C"),
+    console.log("Foliotape Stocks  →  http://127.0.0.1:4318  · 종료 Ctrl+C"),
   );
   return server;
 }

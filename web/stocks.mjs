@@ -4,27 +4,300 @@ import { simulate } from "./research.mjs";
 import { screen, isFreshTrade } from "./signals.mjs";
 
 const $ = (id) => document.getElementById(id);
-const catalog = {
-  AAPL: "애플",
-  NVDA: "엔비디아",
-  MSFT: "마이크로소프트",
-  SPY: "SPDR S&P 500",
-  QQQ: "인베스코 QQQ",
-  TSLA: "테슬라",
-  GOOG: "알파벳 C",
-  AMZN: "아마존",
-  META: "메타",
-  AMD: "AMD",
-  AVGO: "브로드컴",
-  "005930": "삼성전자",
-  "000660": "SK하이닉스",
-  "069500": "KODEX 200",
-  "035420": "NAVER",
-  "005380": "현대차",
-  "035720": "카카오",
-  373220: "LG에너지솔루션",
-  360750: "TIGER 미국S&P500",
-};
+
+import {
+  plan,
+  scenario,
+  positionsOf,
+  readPositions,
+  concentration,
+  related,
+} from "./positions.mjs";
+import { marks } from "./brands.mjs";
+import { names } from "./fundamentals.mjs";
+import { tapeChart } from "./tape.mjs";
+const catalog = Object.fromEntries(
+  Object.entries(names).map(([id, [name]]) => [id, name]),
+);
+const pageSize = 24;
+const privateNames = new Map();
+let book = [],
+  pageNum = 0,
+  visible = false,
+  style = "candle",
+  localAt = null,
+  localError = false;
+let limits = { kr: null, us: null },
+  preview = 0;
+const position = (id) => book.find((v) => v.id === id);
+const block = () => book.slice(pageNum * pageSize, (pageNum + 1) * pageSize);
+const universe = () =>
+  page() === "portfolio"
+    ? block().map((z) => z.id)
+    : focusId && !ids.includes(focusId)
+      ? [focusId, ...ids]
+      : ids;
+function emblem(id) {
+  const alias = (privateNames.get(id) || quotes.get(id)?.name || "").split(
+    " ",
+  )[0];
+  const key =
+      names[id]?.[1] ||
+      {
+        KODEX: "KX",
+        TIGER: "TG",
+        ACE: "ACE",
+        TIME: "TM",
+        KoAct: "KA",
+        RISE: "RS",
+      }[alias],
+    m = marks[key];
+  if (!m)
+    return `<span class="seal type">${esc((key || id).slice(0, 4))}</span>`;
+  const [hex, d] = m;
+  const light =
+    parseInt(hex.slice(0, 2), 16) * 0.3 +
+      parseInt(hex.slice(2, 4), 16) * 0.59 +
+      parseInt(hex.slice(4), 16) * 0.11 >
+    182;
+  return `<span class="seal" style="${light ? "background:#22252a;" : ""}color:#${hex}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg></span>`;
+}
+function model(id) {
+  let h = history.get(id),
+    q = quotes.get(id);
+  return plan(h?.bars, q, position(id), {
+    budget: limits[kr(id) ? "kr" : "us"],
+    virtual: kr(id) && provider.virtual,
+    issue: h?.error
+      ? label(h.error)
+      : q?.issue
+        ? label(q.issue)
+        : !h
+          ? "일봉 조회 중"
+          : null,
+  });
+}
+function persistBook() {
+  if (provider.localBook) return;
+  try {
+    localStorage.setItem("foliotape-book", JSON.stringify(book));
+  } catch {
+    toast("이 탭에서만 보유 목록을 사용합니다.");
+  }
+}
+async function readBook() {
+  if (!provider.localBook) return;
+  try {
+    const data = await request("local-book");
+    book = positionsOf(data.positions);
+    privateNames.clear();
+    for (const p of data.positions)
+      if (p.label) privateNames.set(p.id, p.label);
+    localAt = data.asOf;
+    localError = false;
+  } catch {
+    book = [];
+    localAt = null;
+    localError = true;
+  }
+  pageNum = Math.min(
+    pageNum,
+    Math.max(0, Math.ceil(book.length / pageSize) - 1),
+  );
+}
+function bookEditor() {
+  if (provider.localBook) {
+    dialog(
+      "연결된 보유 목록",
+      `<p>원앱의 수량·평단을 읽기만 합니다. 원앱에서 수정한 뒤 여기서 다시 읽어 주세요. 원본 시각과 현재 보유가 맞는지 확인하세요.</p><button class="btn primary" data-action="resync">보유 목록 다시 읽기</button>`,
+    );
+    return;
+  }
+  dialog(
+    "보유 종목 편집",
+    `<form id="bookForm"><label>종목 코드, 수량, 평단 (원 또는 달러)<textarea spellcheck="false" id="hold" rows="8" placeholder="코드,수량,평단 순으로 한 줄에 한 종목">${book.map((x) => x.id + "," + x.shares + "," + x.cost).join("\n")}</textarea></label>
+ <label>CSV · JSON 불러오기<input type="file" id="import" accept=".csv,.json,.txt"></label><p>정수 수량만 지원합니다. 쉼표나 탭으로 구분하세요. 파일은 브라우저 안에서 처리하며 저장 시 이 기기의 기존 목록을 교체합니다. 시세 조회에는 종목 코드만 사용합니다.</p>
+ <p id="err" role="alert"></p><button type="submit" class="btn primary">이 브라우저에 저장</button></form>`,
+  );
+  $("import").onchange = async (e) => {
+    let f = e.target.files[0];
+    if (!f) return;
+    try {
+      if (f.size > 2000000) throw Error();
+      let rows = readPositions(await f.text());
+      $("hold").value = rows
+        .map((x) => [x.id, x.shares, x.cost].join(","))
+        .join("\n");
+      $("err").textContent =
+        "불러온 종목 " + rows.length + "개 · 저장 전 확인하세요.";
+    } catch {
+      $("err").textContent =
+        "파일 형식·크기(2MB 이하)와 수량·평단을 확인하세요.";
+    }
+  };
+  $("bookForm").onsubmit = (e) => {
+    e.preventDefault();
+    try {
+      const rows = readPositions($("hold").value);
+      if (
+        !rows.length &&
+        book.length &&
+        !confirm("이 브라우저에 저장된 보유 목록을 비울까요?")
+      )
+        return;
+      book = rows;
+      persistBook();
+      pageNum = 0;
+      visible = false;
+      preview = 0;
+      $("modal").close();
+      refresh();
+    } catch (err) {
+      $("err").textContent =
+        err instanceof SyntaxError ? "JSON 형식을 확인하세요." : err.message;
+    }
+  };
+}
+
+function holdings() {
+  return `<section class="book">
+<div class="bookhead flex"><span>${localError ? "원앱을 읽지 못했습니다" : provider.localBook ? "원앱 저장본 · " + (localAt ? clock(localAt) + " KST" : "시점 미확인") : "이 브라우저에만 저장"}　<b>${book.length}종목</b></span><div class="row"><button class="link" data-action="mask">${icon(visible ? "hide" : "eye", 16)} ${visible ? "금액 가리기" : "수량·금액 표시"}</button><button data-action="book" class="btn">${provider.localBook ? "보유 연동" : "보유 편집"}</button></div></div>
+ ${
+   !book.length
+     ? `<div class="empty"><h2>${localError ? "보유 목록 확인 필요" : "아직 보유 종목이 없습니다"}</h2><p>${provider.localBook ? "기존 앱에서 수량과 평단을 확인해 주세요." : "직접 입력하거나 CSV를 선택하세요. 증권계좌를 조회하지 않습니다."}</p><button class="btn primary" data-action="book">${provider.localBook ? "연동 확인" : "보유 종목 입력"}</button></div>`
+     : `<div class="flex summary" id="coverage"></div><div class="portfolio"><section><div class="scroll"><table class="positions"><thead><tr><th>종목</th><th>수량 · 평단</th><th>기준가</th><th>평가손익</th><th>전략 판단</th></tr></thead><tbody id="positions"></tbody></table></div>
+ ${book.length > pageSize ? `<div class="pages">${Array.from({ length: Math.ceil(book.length / pageSize) }, (_, i) => `<button class="btn" aria-pressed="${i === pageNum}" data-page="${i}">${i + 1}쪽</button>`).join("")} <small>한 번에 ${pageSize}종목씩 조회합니다.</small></div>` : ""}
+ </section><aside class="detail"><div class="instrument-title">${emblem(selected)}<div><h2>${title(selected)}</h2><small>${selected}</small></div><button class="link" data-action="openChart">차트 ↗</button></div><div id="mix"></div><div id="decision"></div>
+ <form id="sandbox"><label>수량 변화 (매도 − / 매수 +)<input id="delta" type="number" min="-1000000000" max="1000000000" step="1" value="${preview}" required></label>
+ <label>종목당 하락 위험 한도 (${kr(selected) ? "원" : "USD"})<input id="limit" type="number" min="0" step="any" placeholder="선택 입력" value="${limits[kr(selected) ? "kr" : "us"] ?? ""}"></label>
+ <div id="scenario" aria-live="polite"></div></form></aside></div>`
+ }
+</section>`;
+}
+
+function rationale(id, a) {
+  const l = a.levels;
+  return `<div class="actionline"><strong class="call ${a.kind}">${esc(a.label)}</strong><small>${a.live ? "실시간 체결" : "실시간 미확인"}</small></div><p class="why">${esc(a.reason)}</p>${
+    l
+      ? `<div class="levels"><div><small>방어선</small><b>${money(id, l.defend)}</b></div><div><small>관찰 기준</small><b>${money(id, l.entry)}</b></div><div><small>추격 경계</small><b>${money(id, l.chase)}</b></div></div>
+ <p class="reason">${a.why.map(esc).join(" · ")}<br>55일 고가 ${money(id, l.liveHigh)} · ATR ${money(id, l.atr)}</p>`
+      : ""
+  }
+ <button class="link" data-action="method">계산 기준 보기 ${icon("arrow", 13)}</button>`;
+}
+function setContent(id, s) {
+  const el = $(id);
+  if (el && el._stamp !== s) {
+    const prev = el.contains(document.activeElement)
+      ? document.activeElement?.closest("[data-stock]")?.dataset.stock
+      : null;
+    el.innerHTML = s;
+    el._stamp = s;
+    if (prev)
+      el.querySelector('[data-stock="' + prev + '"]')?.focus({
+        preventScroll: true,
+      });
+  }
+}
+function positionsView() {
+  if (!$("positions")) return;
+  const results = block().map((h) => ({ ...h, a: model(h.id) }));
+  let n = results.filter((r) => r.a.live).length;
+  setContent(
+    "coverage",
+    `<span>이 페이지 ${results.length}종목　/　실시간 평가 ${n}　/　판단 대기 ${results.length - n}</span><small>${visible ? "기준가 : 실시간 체결 또는 직전 종가" : "수량·손익 숨김"} · 자동주문 없음</small>`,
+  );
+  setContent(
+    "positions",
+    results
+      .map(
+        ({
+          id,
+          shares,
+          cost,
+          a,
+        }) => `<tr class="${id === selected ? "selected" : ""}" data-select="${id}"><td><button class="name" aria-pressed="${id === selected}" data-stock="${id}">${emblem(id)}<span>${title(id)}<small>${id}</small></span></button></td>
+ <td>${visible ? fmt(shares) + "주" : "•••"}<small>${visible ? money(id, cost) : "—"}</small></td>
+ <td>${money(id, a.price)}<small>${a.live ? "실시간" : a.price ? "직전 종가" : "미확인"}</small></td>
+ <td>${visible && a.pnl != null ? `<b class="${color(a.pnl)}">${money(id, a.pnl)}</b><small>${change(a.costReturn)}</small>` : visible ? "—" : "•••"}</td>
+ <td><span class="call ${a.kind}">${a.label}</span><small>${!a.levels ? esc(a.reason) : basis(quotes.get(id))}</small></td></tr>`,
+      )
+      .join(""),
+  );
+  const row = results.find((x) => x.id === selected);
+  if (!row) return;
+
+  const { a } = row,
+    q = quotes.get(selected);
+  const mix = concentration(book, selected);
+  const paired = results
+    .flatMap((other) => {
+      if (
+        other.id === selected ||
+        kr(other.id) !== kr(selected) ||
+        !a.levels ||
+        !other.a.levels
+      )
+        return [];
+      const p = related(
+        history.get(selected)?.bars,
+        history.get(other.id)?.bars,
+      );
+      return p ? [{ ...p, id: other.id }] : [];
+    })
+    .sort((x, y) => y.r - x.r);
+  const best = paired[0];
+  setContent(
+    "mix",
+    `<div class="mixbar">${visible ? `<b>${kr(selected) ? "원화" : "달러"} 매입원가 비중　${fmt(100 * mix.weight, 1)}%</b><div><i style="width:${mix.weight * 100}%"></i></div><small>동일 통화 ${mix.count}종 · 유효 종목 수 ${fmt(mix.effective, 1)}</small>` : ""}
+ <small>${best ? `가장 높은 상관 · ${best.id} ${fmt(best.r, 2)} (${best.n}일) · ${paired.length}종 비교` : "같은 통화의 공통 일봉 30쌍 이상에서 상관 비교"}</small></div>`,
+  );
+
+  setContent(
+    "decision",
+    `<div class="detail-price">${money(selected, q?.price)} ${change(q?.change)}</div><small>${q?.price ? esc(q.source) + " · " + basis(q) + " · " + clock(q.time) + " KST" : label(q?.issue)} </small><small>일봉 ${history.get(selected)?.bars?.length ? date(history.get(selected).bars.at(-1).time) : "—"}</small>` +
+      rationale(selected, a),
+  );
+  const form = $("sandbox");
+  form.hidden = !visible;
+  if (!visible) return;
+  let delta = $("delta").valueAsNumber,
+    sim = scenario(row, a, delta);
+  setContent(
+    "scenario",
+    !a.live
+      ? "실시간 체결을 확인한 뒤 수량을 비교합니다."
+      : !sim
+        ? "보유 수량 이내의 정수만 입력하세요."
+        : `<small>모의 변경 · 실제 매매 아님</small>
+ ${Object.entries({
+   "변경 후 수량": fmt(sim.shares) + "주",
+   "변경 후 평단": money(selected, sim.cost),
+   "매매 금액 (매수 +)": money(selected, sim.flow),
+   "매도분 손익": money(selected, sim.realized),
+   "방어선까지 노출":
+     money(selected, a.risk) + " → " + money(selected, sim.risk),
+   "2 ATR 하락 가정": money(selected, -sim.stress),
+   ...(a.capacity != null
+     ? { "위험 한도 내 추가": fmt(a.capacity) + "주" }
+     : {}),
+ })
+   .map(([k, v]) => `<div class="flex"><span>${k}</span><b>${v}</b></div>`)
+   .join("")}
+ <p>수수료·세금·환전·갭 제외. 최대 손실이나 체결 보장이 아닙니다.</p>`,
+  );
+}
+
+function method() {
+  dialog(
+    "전략 판단 기준",
+    `<p>키움·Alpaca의 의견이 아닌 이 앱의 조건식입니다. 주문하거나 계좌를 조회하지 않습니다.</p>
+<h3>1. 데이터 확인</h3><p>완료 일봉 150개 이상·최근 5일 이내·직전 거래량 양수와 90초 이내 비지연 체결이 필요합니다. 모의·야간 중간값·시세 조회만 있는 경우에는 방향을 내지 않습니다. 4 ATR 초과 급변은 권리 변동부터 확인합니다.</p>
+<h3>2. 위험부터 확인</h3><p>20일 최저가와 ‘20일선, 20일 고점−3 ATR 중 낮은 값’ 중 높은 값이 방어선입니다. 20일 최저가 이탈 또는 50일선 아래에서 20일선이 꺾이고 방어선까지 깨지면 매도를 검토합니다. 이 중 약한 경고에는 축소를 검토합니다.</p>
+<h3>3. 집중도와 동행</h3><p>유효 종목 수는 동일 통화 전체 매입원가 비중 제곱합의 역수입니다. 상관은 현재 페이지 같은 통화 중 최근 최대 60거래일의 날짜가 양쪽 모두 일치하는 로그수익률을 비교합니다. 같은 기업에 투자하는 비중이나 미래 예측이 아닙니다.</p><h3>4. 진입과 과열</h3><p>20·50·150일 정배열과 상승 중인 20일선, 직전 종가가 150일선 위, RSI 40 이상 70 미만에서 20일선 재돌파 또는 직전 거래량이 평균 이상인 55일 고가 돌파를 봅니다. 20·150일선 중 높은 값에서 1.5 ATR 초과 또는 RSI 75 이상은 추격 보류입니다. 두 조건과 평단 초과가 겹치면 차익 실현을 검토합니다.</p><p>하락 한도는 통화별로 적용됩니다. 기존 보유분의 방어선까지 위험을 뺀 뒤 1 ATR과 방어선 거리 중 큰 값으로 나눕니다. 잔고·수수료·세금·환율·갭은 반영하지 않습니다. 모의 계산은 정수 주식 기준입니다.</p>`,
+  );
+}
+
 const labels = {
   IP: "허용 IP 확인",
   CONFIG: "키 설정 필요",
@@ -68,6 +341,7 @@ const stats = (obj) =>
     )
     .join("")}</div>`;
 const empty = (s) => `<div class="empty">${esc(s)}</div>`;
+let focusId = null;
 let ids = [],
   selected,
   provider = {},
@@ -85,10 +359,11 @@ let range = 63,
   retry,
   lastBeat;
 const page = () =>
-  ["strategy", "signals"].includes(location.hash.slice(1))
+  ["strategy", "signals", "portfolio"].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : "market";
-const title = (id) => esc(quotes.get(id)?.name || catalog[id] || id);
+const title = (id) =>
+  esc(quotes.get(id)?.name || privateNames.get(id) || catalog[id] || id || "");
 function toast(s) {
   $("toast").textContent = s;
   clearTimeout(toastTimer);
@@ -107,7 +382,7 @@ function save() {
 }
 async function request(path, signal) {
   const r = await fetch("/market/" + path, {
-    headers: { "X-Tickloom": "stocks" },
+    headers: { "X-Foliotape": "stocks" },
     signal: signal || AbortSignal.timeout(24000),
   });
   if (signal && r.ok) return r;
@@ -135,7 +410,7 @@ function updateQuote(id, q) {
     q.change ?? (previous && q.price ? (q.price / previous - 1) * 100 : null);
   quotes.set(id, { ...q, previous, name: q.name || prev?.name, change });
 }
-async function listen(version) {
+async function listen(version, ids) {
   clearTimeout(retry);
   retry = null;
   stream?.abort();
@@ -178,7 +453,7 @@ async function listen(version) {
     feeds = { us: "OFFLINE", kr: "OFFLINE" };
     for (const q of quotes.values()) q.stream = false;
     paintSoon();
-    retry = setTimeout(() => listen(version), 7000);
+    retry = setTimeout(() => listen(version, ids), 7000);
   }
 }
 let pending;
@@ -190,26 +465,41 @@ function paintSoon() {
   }, 300);
 }
 async function refresh() {
+  const ids = universe();
+  if (!ids.includes(selected)) {
+    selected = ids[0];
+    preview = 0;
+  }
   const version = ++generation;
   feeds = {};
   loading = true;
   quotes.clear();
   history.clear();
   render();
-  listen(version);
-  const quoteTask = request("quotes?ids=" + ids.join(","))
-    .then((x) => {
-      if (version === generation)
-        for (const q of x.quotes) updateQuote(q.id, q);
-    })
-    .catch(() => {
-      if (version === generation)
-        for (const id of ids)
-          if (!quotes.has(id)) quotes.set(id, { issue: "OFFLINE" });
-    });
-  quoteTask.then(() => {
-    if (version === generation) paintSoon();
-  });
+  if (!ids.length) {
+    stream?.abort();
+    clearTimeout(retry);
+    loading = false;
+    paint();
+    return;
+  }
+  listen(version, ids);
+  const quoteTask = Promise.all(
+    [ids.slice(0, 12), ids.slice(12)]
+      .filter((g) => g.length)
+      .map(async (g) => {
+        try {
+          const data = await request("quotes?ids=" + g.join(","));
+          if (version === generation)
+            for (const q of data.quotes) updateQuote(q.id, q);
+        } catch {
+          if (version === generation)
+            for (const id of g)
+              if (!quotes.has(id)) quotes.set(id, { issue: "OFFLINE" });
+        }
+        if (version === generation) paintSoon();
+      }),
+  );
   const tasks = [selected, ...ids.filter((id) => id !== selected)].map(
     async (id) => {
       let data;
@@ -235,6 +525,7 @@ function sourceStatus(market, name, active) {
   return `<button data-action="setup"><i class="${state === "SUBSCRIBED" ? "connected" : ""}"></i>${name} · ${label(state)}</button>`;
 }
 function paint() {
+  if (!$("connection")) return;
   $("connection").innerHTML =
     sourceStatus(
       "kr",
@@ -248,6 +539,29 @@ function paint() {
     );
   $("reload").disabled = loading;
   $("reload").textContent = loading ? "불러오는 중" : "새로고침";
+
+  setContent(
+    "strip",
+    `<div class="wrap rail">${universe()
+      .map((id) => {
+        const q = quotes.get(id);
+        return `<button data-stock="${id}">${id} <span>${money(id, q?.price)}</span> ${change(q?.change)}</button>`;
+      })
+      .join("")}</div>`,
+  );
+  if (page() === "portfolio") {
+    positionsView();
+    return;
+  }
+  if (!selected) return;
+  if ($("identity"))
+    setContent(
+      "identity",
+      emblem(selected) +
+        `<div><h2>${title(selected)}</h2><small>${selected} · ${kr(selected) ? "KRW" : "USD"}</small></div>`,
+    );
+  if ($("decision"))
+    setContent("decision", rationale(selected, model(selected)));
   if (page() === "signals") {
     signals();
     return;
@@ -262,7 +576,7 @@ function paint() {
       el = $("watch-" + id);
     if (!el) continue;
     const bars = history.get(id)?.bars;
-    const text = `<span class="name"><b class="${kr(id) ? "kor" : "usd"}">${title(id).slice(0, 1)}</b><span>${title(id)}<small>${id}</small></span></span>
+    const text = `<span class="name">${emblem(id)}<span>${title(id)}<small>${id}</small></span></span>
     ${bars?.length > 1 ? spark(bars.slice(-21).map((x) => x.close)) : ""}
     <span class="value">${money(id, q?.price)}<small>${(q?.change != null ? change(q.change) + " · " : "") + esc(basis(q))}</small></span>`;
     if (el._stamp !== text) {
@@ -298,9 +612,8 @@ function draw() {
   const x = buildIndicatorSnapshot(bars),
     recent = bars.slice(-range),
     v = x.series.sma20.slice(-range);
-  const series = [{ name: "종가", values: recent.map((x) => x.close) }];
-  if (v.every(Number.isFinite)) series.push({ name: "20일선", values: v });
-  body.innerHTML = `<div class="flex chart-head"><div class="legend"><span><i></i>종가</span>${series[1] ? '<span><i class="dash"></i>20일선</span>' : ""}</div>
+
+  body.innerHTML = `<div class="flex chart-head"><div class="range"><button data-style="candle" class="${style === "candle" ? "active" : ""}">캔들</button><button data-style="line" class="${style === "line" ? "active" : ""}">선</button></div>
  <div class="range">${[
    [21, "1개월"],
    [63, "3개월"],
@@ -312,14 +625,14 @@ function draw() {
        `<button data-range="${n}" class="${n === range ? "active" : ""}">${s}</button>`,
    )
    .join("")}</div></div>
- <div id="plot"></div>${source}
- ${stats({ "20일선": money(selected, x.sma20), "150일선": money(selected, x.sma150), "RSI (14)": fmt(x.rsi14, 1), "ATR (14)": x.atrPercent == null ? "—" : fmt(x.atrPercent, 2) + "%" })}`;
-  plot(
-    $("plot"),
-    recent.map((b) => b.time),
-    series,
-    (n) => fmt(n, kr(selected) ? 0 : 2),
-  );
+ <div id="tape"></div>${source}
+ ${stats({ "20일선": money(selected, x.sma20), "150일선": money(selected, x.sma150), "RSI 14": fmt(x.rsi14, 1), "ATR 14": money(selected, x.atr14) })}`;
+  tapeChart($("tape"), recent, v, {
+    precision: kr(selected) ? 0 : 2,
+    kind: style,
+    cost: visible ? position(selected)?.cost : null,
+    defend: model(selected).levels?.defend,
+  });
 }
 function backtest(bars, source) {
   const body = $("chart");
@@ -387,7 +700,7 @@ function signals() {
   $("rows").innerHTML = rows
     .map(
       ({ id, q, x, reason, matches, confirmed }) => `<tr>
- <td><button class="name" data-stock="${id}">${title(id)} ${icon("arrow", 14)}</button><small>${id} · ${x ? date(x.latestTime) : "—"}</small></td>
+ <td><button class="name" data-stock="${id}">${emblem(id)}${title(id)} ${icon("arrow", 14)}</button><small>${id} · ${x ? date(x.latestTime) : "—"}</small></td>
  <td>${money(id, q?.price)}<small>${basis(q)}</small></td>
  <td>${reason ? badge(reason) : matches.length ? matches.map((s) => badge(s, true)).join(" ") : "해당 없음"}</td>
  <td>${fmt(x?.rsi14, 1)}</td>
@@ -406,27 +719,38 @@ function render() {
     `<button class="link" data-action="setup">연결 안내</button>
  <button class="ib" aria-label="화면 테마 전환" data-action="night">${icon(document.body.classList.contains("dark") ? "sun" : "moon")}</button>`;
   $("top").innerHTML = `<div class="heading">
- <div><h1>${{ market: "관심 종목", signals: "조건 추천", strategy: "전략 검증" }[current]}</h1>
+ <div class="area"><h1>${{ market: "시장", signals: "종목 스캔", strategy: "전략 검증", portfolio: "내 포트폴리오" }[current]}</h1>
  <div id="connection"></div></div>
- <div class="row"><button class="btn" id="reload" data-action="refresh">새로고침</button><button class="btn primary" data-action="edit">${icon("plus")} 종목 추가</button></div></div>`;
+ <div class="row"><button class="btn" id="reload" data-action="refresh">새로고침</button>${current === "portfolio" ? "" : `<button class="btn primary" data-action="edit">${icon("plus")} 종목 추가</button>`}</div></div>`;
   const connected = provider.usa || provider.korea;
   const intro = connected
     ? ""
     : `<section class="welcome card"><h2>먼저 내 증권사를 연결하세요</h2><p>터미널에서 실행을 중지한 뒤 <code>npm run connect</code>를 실행하세요. 사용하지 않는 증권사는 Enter로 건너뜁니다. 키를 저장하지 않습니다.</p><button class="btn primary" data-action="setup">처음부터 따라하기</button></section>`;
   $("workspace").innerHTML =
     intro +
-    (current === "signals"
-      ? `<section class="card panel"><div class="flex"><h2>관심 목록에서 찾은 후보</h2><span id="count"></span></div>
+    (current === "portfolio"
+      ? holdings()
+      : current === "signals"
+        ? `<section class="card panel"><div class="flex"><h2>관심 목록에서 찾은 후보</h2><span id="count"></span></div>
  <div class="scroll"><table><thead><tr><th>종목 · 일봉 기준일</th><th>최근 가격</th><th>일치한 조건</th><th>RSI 14</th><th>ATR 14</th><th>최근 90초 체결 · 일봉 출처</th></tr></thead>
  <tbody id="rows"></tbody></table></div></section>
  <section class="card guide"><h2>어떻게 선별하나요?</h2>
  <p>최근 5일 안의 완료 일봉이 있고 거래량이 양수인 종목에서, 아래 일봉 조건 또는 실시간 돌파가 맞으면 관심 후보로 제시합니다. 일치한 조건 수 순입니다. 증권사 추천이나 매수 지시가 아닙니다. 실시간 돌파는 최근 90초 이내의 비지연 스트림 체결가가 직전 55일 최고가를 넘을 때만 표시하며, 체결이 오래되면 해제합니다.</p>
  <div class="rules"><div><strong>장기 상승 추세</strong><p>종가와 20일선 모두 150일선을 넘었습니다.</p></div><div><strong>55일 고가 돌파</strong><p>종가가 그 전 55거래일 최고가를 넘었습니다.</p></div><div><strong>RSI 30 회복</strong><p>14일 RSI가 전일 30 미만에서 30 이상으로 올라왔습니다.</p></div></div></section>`
-      : `<div class="layout"><section class="card instrument">
- <div class="flex"><h2>${title(selected)} <em>${selected}</em></h2>
+        : `<div class="layout"><section class="card instrument">
+ <div class="flex"><div class="instrument-title" id="identity"></div>
  <a href="${current === "strategy" ? "#market" : "#strategy"}" class="link">${current === "strategy" ? "종목 보기" : "전략 검증"} ${icon("right", 15)}</a></div>
- <div id="quote"></div><div id="chart"></div>
+ <div id="quote"></div><div id="chart"></div>${current === "market" ? '<div id="decision"></div>' : ""}
  </section>${watch()}</div>`);
+  if ($("sandbox")) {
+    $("sandbox").onsubmit = (e) => e.preventDefault();
+    $("sandbox").oninput = () => {
+      preview = $("delta").valueAsNumber;
+      limits[kr(selected) ? "kr" : "us"] =
+        $("limit").valueAsNumber > 0 ? $("limit").valueAsNumber : null;
+      positionsView();
+    };
+  }
   draw();
   paint();
 }
@@ -445,7 +769,7 @@ function setup() {
  <p><strong>Alpaca</strong> · Key ID와 Secret Key가 필요합니다. 기본 IEX는 미국 전체 통합 시세가 아닙니다. SIP 등은 데이터 이용 권한을 확인하세요.</p>
  <h3>3. 연결 상태 확인</h3>
  <p>‘구독 중’은 연결 승인입니다. ‘실시간 체결’은 90초 이내 수신한 실시간 스트림의 체결에만 표시합니다. 호가 중간값·조회 시각은 체결가·체결 시각이 아닙니다. 가격 시각은 한국 시간입니다.</p>
- <p>이 화면은 주문과 계좌 조회를 지원하지 않습니다. 이 브라우저에 관심 종목과 테마만 저장합니다.</p>`,
+ <p>이 화면은 주문과 계좌 조회를 지원하지 않습니다. 이 브라우저에 관심 종목과 테마를 저장합니다. 직접 입력한 보유 목록은 이 브라우저에만 남습니다.</p>`,
   );
 }
 function edit() {
@@ -476,7 +800,7 @@ function edit() {
       options
         .map(
           (id) =>
-            `<button type="button" data-add="${id}">${esc(catalog[id] || "")} ${id} ${icon("plus", 14)}</button>`,
+            `<button type="button" data-add="${id}">${emblem(id)}${esc(catalog[id] || "")} ${id} ${icon("plus", 14)}</button>`,
         )
         .join("") || "<p>이미 추가됐거나 코드 형식을 확인해야 합니다.</p>";
   }
@@ -489,10 +813,38 @@ function edit() {
   results();
 }
 document.addEventListener("click", (e) => {
-  const btn = e.target.closest("button");
+  const btn =
+    e.target.closest("button") ||
+    e.target.closest("[data-select]")?.querySelector("[data-stock]");
   if (!btn) return;
   const { action, stock, range: n, add, remove } = btn.dataset;
-  if (action === "refresh") refresh();
+  if (action === "refresh") {
+    if (page() === "portfolio") readBook().then(refresh);
+    else refresh();
+  }
+  if (action === "mask") {
+    visible = !visible;
+    render();
+  }
+  if (action === "method") method();
+  if (action === "book") bookEditor();
+  if (action === "resync") {
+    $("modal").close();
+    readBook().then(refresh);
+  }
+  if (btn.dataset.style) {
+    style = btn.dataset.style;
+    draw();
+  }
+  if (btn.dataset.page != null) {
+    pageNum = Number(btn.dataset.page);
+    preview = 0;
+    refresh();
+  }
+  if (action === "openChart") {
+    focusId = selected;
+    location.hash = "market";
+  }
   if (action === "night") {
     document.body.classList.toggle("dark");
     save();
@@ -507,6 +859,13 @@ document.addEventListener("click", (e) => {
   }
   if (stock) {
     selected = stock;
+    preview = 0;
+    if (page() === "portfolio") {
+      render();
+      if (innerWidth < 960)
+        document.querySelector(".detail")?.scrollIntoView({ block: "start" });
+      return;
+    }
     if (page() === "signals") location.hash = "market";
     else render();
     window.scrollTo(0, 0);
@@ -517,6 +876,7 @@ document.addEventListener("click", (e) => {
       return;
     }
     if (add) {
+      focusId = null;
       ids.unshift(add);
       selected = add;
     }
@@ -552,7 +912,35 @@ try {
     );
   } catch {}
   selected = ids[0];
-  window.addEventListener("hashchange", render);
+  if (provider.localBook) await readBook();
+  else
+    try {
+      book = positionsOf(
+        JSON.parse(localStorage.getItem("foliotape-book") || "[]"),
+      );
+    } catch {
+      toast("저장한 보유 목록 확인 필요");
+    }
+  let lastPage = page();
+  window.addEventListener("hashchange", () => {
+    let prev = lastPage;
+    lastPage = page();
+    if (prev === "portfolio" || page() === "portfolio") {
+      if (page() === "portfolio") focusId = null;
+      preview = 0;
+      refresh();
+    } else render();
+  });
+  let timer;
+  window.addEventListener("resize", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (page() === "market") draw();
+    }, 120);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) paintSoon();
+  });
   setInterval(() => {
     if (Date.now() - lastBeat > 45000 && !retry) stream?.abort();
     if (!document.hidden) paintSoon();
