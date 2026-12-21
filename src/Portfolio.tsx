@@ -146,14 +146,24 @@ export function Portfolio({
               ? "원앱 저장본 · " +
                 (book.asOf ? clock(book.asOf) + " KST" : "시점 미확인")
               : "이 브라우저에만 저장"}
-          　<b>{size}종목</b>
+          {" · "}
+          <b>{size}종목</b>
         </span>
         <div className="row">
-          <button className="link" onClick={toggle} aria-pressed={visible}>
+          <button
+            data-tour="privacy"
+            className="link"
+            onClick={toggle}
+            aria-pressed={visible}
+          >
             <Icon name={visible ? "hide" : "eye"} size={16} />{" "}
             {visible ? "금액 가리기" : "수량·금액 표시"}
           </button>
-          <button onClick={() => modal("book")} className="btn">
+          <button
+            data-tour="book"
+            onClick={() => modal("book")}
+            className="btn"
+          >
             {local ? "보유 연동" : "보유 편집"}
           </button>
         </div>
@@ -176,7 +186,7 @@ export function Portfolio({
         <>
           <div className="flex summary" id="coverage">
             <span>
-              이 페이지 {rows.length}종목　/　실시간 평가 {n}　/　판단 대기{" "}
+              현재 {rows.length}종목 · 실시간 평가 {n} · 판단 대기{" "}
               {rows.length - n}
             </span>
             <small>

@@ -19,6 +19,7 @@
 !/web/*.svg
 !/test/
 !/test/*.test.mjs
+!/test/mobile.mjs
 !/docs/
 !/docs/*.md
 !/docs/*.svg

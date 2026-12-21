@@ -90,7 +90,9 @@ export function tapeChart(host, bars, sma, { cost, defend, precision, kind }) {
       ),
     );
   el.onpointerdown = el.onpointermove;
-  el.onpointerleave = () => move(count - 1);
+  el.onpointerleave = (event) => {
+    if (event.pointerType === "mouse") move(count - 1);
+  }
   el.onkeydown = (e) => {
     if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
       e.preventDefault();

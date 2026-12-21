@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { positionsOf, plan } from "../web/positions.mjs";
 import { request, useMarket } from "./useMarket";
@@ -16,7 +22,7 @@ import { Dialog } from "./Dialogs";
 import { Market, Scanner } from "./Views";
 import { Portfolio } from "./Portfolio";
 import { Directory } from "./Directory";
-import { Tour, firstVisit } from "./Tour";
+import { Tour, firstVisit, tourSteps } from "./Tour";
 
 const bookKey = "foliotape-book"; // preserve local data from v3
 function loadWatch(p: Status): string[] {
@@ -65,7 +71,7 @@ function App({ initial, original }: { initial: Status; original: Book }) {
     (feed: string) => setProvider((old) => ({ ...old, feed })),
     [],
   );
-  const [page, navigate] = useState(currentPage);
+  const [route, navigate] = useState(currentPage);
   const [watch, setWatch] = useState(() => loadWatch(initial));
   const [book, setBook] = useState(original);
   const [index, paginate] = useState(0),
@@ -75,10 +81,28 @@ function App({ initial, original }: { initial: Status; original: Book }) {
   const [dialog, modal] = useState<DialogName | null>(null);
   const [revision, refresh] = useState(0),
     [toast, report] = useState("");
-  const [tour, guide] = useState(firstVisit);
+  const [tour, guide] = useState<number | null>(() =>
+    firstVisit() ? 0 : null,
+  );
+  const steps = tourSteps(provider, book.positions.length > 0);
+  const step = tour === null ? null : steps[tour];
+  // Preview real pages without adding tour steps to browser history.
+  const page = step?.page ?? route;
+  const returnTo = useRef<{ top: number; control: HTMLElement } | null>(null);
+  useLayoutEffect(() => {
+    if (tour !== null || !returnTo.current) return;
+    const { top, control } = returnTo.current;
+    returnTo.current = null;
+    window.scrollTo(0, top);
+    control.focus({ preventScroll: true });
+  }, [tour]);
   const endTour = useCallback((saved: boolean) => {
-    guide(false);
-    if (!saved) report("브라우저 저장이 차단되어 다음 실행 때 안내가 다시 표시될 수 있습니다.");
+    guide(null);
+    if (!returnTo.current) window.scrollTo(0, 0);
+    if (!saved)
+      report(
+        "브라우저 저장이 차단되어 다음 실행 때 안내가 다시 표시될 수 있습니다.",
+      );
   }, []);
   const [limits, setLimits] = useState({ kr: "", us: "" });
   const [dark, setDark] = useState(() => {
@@ -236,7 +260,7 @@ function App({ initial, original }: { initial: Status; original: Book }) {
       <header>
         <div className="wrap mast">
           <a className="brand" href="#market">
-            <img src="/mark.svg" width="41" height="34" alt="" />
+            <img src="/mark.svg" width="42" height="30" alt="" />
             StockFolio
           </a>
           <nav aria-label="주 메뉴">
@@ -254,9 +278,18 @@ function App({ initial, original }: { initial: Status; original: Book }) {
             <button className="link" onClick={() => modal("setup")}>
               연결 안내
             </button>
-            <button className="ib tour-help" aria-label="사용법 다시 보기"
-              title="사용법 다시 보기" onClick={() => guide(true)}>
-              <span aria-hidden="true">?</span>
+            <button
+              className="link tour-help"
+              title="사용법 다시 보기"
+              onClick={(e) => {
+                returnTo.current = {
+                  top: window.scrollY,
+                  control: e.currentTarget,
+                };
+                guide(0);
+              }}
+            >
+              사용법
             </button>
             <button
               className="ib"
@@ -284,7 +317,7 @@ function App({ initial, original }: { initial: Status; original: Book }) {
       <main className="wrap" tabIndex={-1} id="content">
         <div className="heading">
           <div className="area">
-            <h1>{page === "market" ? "시장" : pages[page]}</h1>
+            <h1>{pages[page]}</h1>
             <div id="connection">
               {link(
                 "kr",
@@ -308,7 +341,11 @@ function App({ initial, original }: { initial: Status; original: Book }) {
               {loading ? "불러오는 중" : "새로고침"}
             </button>
             {page !== "portfolio" && (
-              <button className="btn primary" onClick={() => modal("edit")}>
+              <button
+                data-tour="add"
+                className="btn primary"
+                onClick={() => modal("edit")}
+              >
                 <Icon name="plus" />
                 종목 추가
               </button>
@@ -326,7 +363,7 @@ function App({ initial, original }: { initial: Status; original: Book }) {
                 저장하지 않습니다.
               </p>
               <button className="btn primary" onClick={() => modal("setup")}>
-                처음부터 따라하기
+                연결 방법 보기
               </button>
             </section>
           )}
@@ -355,7 +392,16 @@ function App({ initial, original }: { initial: Status; original: Book }) {
         </div>
       </main>
       {dialog && <Dialog name={dialog} />}
-      {tour && <Tour close={endTour} />}
+      {step && tour !== null && (
+        <Tour
+          step={step}
+          index={tour}
+          count={steps.length}
+          move={guide}
+          paused={!!dialog}
+          close={endTour}
+        />
+      )}
       <aside id="toast" role="status">
         {toast}
       </aside>

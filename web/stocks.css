@@ -74,9 +74,11 @@ button:disabled {
   outline: 2px solid var(--down);
   outline-offset: 3px;
 }
-button:hover,
-a:hover {
-  color: var(--up);
+@media (hover: hover) {
+  button:hover,
+  a:hover {
+    color: var(--up);
+  }
 }
 [hidden] {
   display: none !important;
@@ -194,9 +196,11 @@ nav a[aria-current]:after {
   color: var(--bg);
   border-color: var(--ink);
 }
-.btn:hover {
-  background: var(--tint);
-  color: var(--ink);
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
 }
 #strip {
   background: var(--tint);
@@ -482,9 +486,11 @@ small {
   stroke: #f34822;
   fill: #f34822;
 }
-.directory-grid button:hover {
-  background: var(--tint);
-  color: var(--ink);
+@media (hover: hover) {
+  .directory-grid button:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
 }
 @media (max-width: 1060px) {
   .directory-grid {
@@ -648,11 +654,13 @@ tr.selected {
   background: var(--tint);
   box-shadow: inset 3px 0 #ed4626;
 }
-.ticker:hover,
-tr[data-select]:hover,
-.choices button:hover {
-  background: var(--tint);
-  color: var(--ink);
+@media (hover: hover) {
+  .ticker:hover,
+  tr[data-select]:hover,
+  .choices button:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
 }
 .name {
   min-width: 0;
@@ -926,58 +934,143 @@ dialog {
 dialog::backdrop {
   background: #17181b70;
 }
-body:has(.tour[open]) { overflow: hidden; }
-.tour-help span {
-  font: 700 13px/18px PT, sans-serif;
-  width: 18px;
-  border: 1.5px solid;
-  border-radius: 50%;
-  text-align: center;
+html:has(.tour-layer) {
+  overflow: hidden;
 }
-dialog.tour {
-  width: min(456px, 94vw);
-  padding: clamp(18px, 4vw, 30px);
-}
-.tour-meter { display:flex; gap: 5px; }
-.tour-meter i { height: 3px; background: var(--line); flex: 1; }
-.tour-meter .done { background: #ed4626; }
-.tour h2 {
-  margin: 24px 0 20px;
-  font-size: clamp(19px, 4.9vw, 24px);
-  line-height: 1.3;
-  letter-spacing: -.045em;
-  outline: none;
-}
-.tour small { font-size: 13px; color: var(--muted); }
-.tour h2 small {
+body:has(.tour-layer)::after {
+  content: "";
   display: block;
-  margin-bottom: 10px;
-  font-weight: 640;
-  letter-spacing: -.01em;
+  height: 270px;
 }
-.tour-example {
+#tools .link {
+  min-height: 42px;
+  white-space: nowrap;
+}
+#tools .tour-help::before {
+  content: "";
+  width: 1px;
+  height: 13px;
+  margin-right: 5px;
+  background: var(--line);
+}
+@media (max-width: 600px) {
+  #tools .link {
+    min-width: 44px;
+    justify-content: center;
+  }
+  #tools .tour-help {
+    padding-left: 6px;
+  }
+  #tools .ib {
+    height: 42px;
+  }
+}
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+.tour-ring {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px #f34822,
+    0 0 0 100vmax rgb(9 15 22 / 58%);
+}
+.tour {
+  position: absolute;
+  pointer-events: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 19px 18px;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #0003;
+  background: var(--bg);
+  outline: 1px solid var(--line);
+}
+.tour-layer::after {
+  position: absolute;
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--bg);
+  transform: rotate(45deg);
+  left: calc(var(--panel-x) + var(--pointer) - 6px);
+  top: calc(var(--y) + var(--h) + 7px);
+}
+.tour-layer[data-side="above"]::after {
+  top: calc(var(--y) - 19px);
+}
+.tour .link,
+.tour small {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .tour .link:hover {
+    color: var(--ink);
+  }
+}
+.tour-step,
+.tour-meter {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 10px;
-  min-height: 82px;
-  background: var(--tint);
-  border-radius: 6px;
-  font-size: clamp(13px, 4vw, 16px);
-  font-weight: 670;
 }
-.tour-example svg { color: var(--muted); }
+.tour-step {
+  font-size: 13px;
+  font-weight: 730;
+  min-height: 36px;
+}
+.tour-meter {
+  gap: 3px;
+}
+.tour-meter i {
+  width: 11px;
+  height: 3px;
+  background: var(--line);
+}
+.tour-meter .done {
+  background: #f34822;
+}
+.tour h2 {
+  margin: 6px 0 8px;
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+  outline: none;
+}
 .tour p {
-  min-height: 5.1em;
-  margin: 18px 0 22px;
-  line-height: 1.7;
-  font-size: 15px;
-  color: var(--ink);
+  color: var(--muted);
+  margin: 0 0 16px;
+  line-height: 1.55;
+  font-size: 14px;
+}
+@media (max-height: 480px), (max-width: 350px) {
+  .tour {
+    padding: 6px 14px 12px;
+  }
+  .tour h2 {
+    font-size: 17px;
+    margin: 2px 0 5px;
+  }
+  .tour p {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
 }
 @media (max-width: 380px) {
-  #tools { gap: 0; }
-  .brand { font-size: 21px; }
-  .tour-example { gap: 6px; }
+  #tools {
+    gap: 0;
+  }
+  .brand {
+    font-size: 21px;
+  }
 }
 dialog > div:first-child {
   margin-bottom: 18px;
@@ -1029,6 +1122,7 @@ footer {
   flex-wrap: wrap;
 }
 .graph {
+  touch-action: pan-y;
   position: relative;
   cursor: crosshair;
   height: 280px;
@@ -1055,6 +1149,7 @@ footer {
 .graph output {
   position: absolute;
   top: 16px;
+  max-width: 100%;
   width: 152px;
   padding: 10px;
   background: var(--ink);
@@ -1390,5 +1485,178 @@ body .watch .ticker {
   }
   .detail .levels b {
     font-size: 14px;
+  }
+}
+/* Mobile readers should see the matching conditions without sideways scrolling. */
+@media (max-width: 900px) {
+  .scan-table,
+  .scan-table tbody {
+    display: block;
+  }
+  .scan-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .scan-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px 8px;
+    padding: 16px 2px;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+  }
+  .scroll .scan-table td {
+    display: block;
+    position: static;
+    white-space: normal;
+    padding: 0;
+    border: none;
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .scan-table .name {
+    width: 100%;
+    min-height: 34px;
+  }
+  .scan-table .name svg {
+    flex-shrink: 0;
+  }
+  .scan-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 540;
+    margin-right: 6px;
+  }
+  .scroll .scan-table td:nth-child(2),
+  .scroll .scan-table td:nth-child(5) {
+    text-align: right;
+  }
+  .scan-table td:nth-child(3),
+  .scan-table td:nth-child(6) {
+    grid-column: 1 / -1;
+  }
+  .scan-table td:nth-child(6) small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .scan-table td:first-child small {
+    margin-top: 4px;
+  }
+  .scan-table .badge {
+    margin: 2px 4px 2px 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .bookhead .row {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .bookhead > span,
+  #coverage {
+    font-size: 13px;
+  }
+  .positions td:nth-child(2),
+  .positions td:nth-child(3) {
+    white-space: normal;
+    flex-wrap: wrap;
+    gap: 3px 5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .positions td:nth-child(4):before {
+    display: block;
+    margin-bottom: 3px;
+  }
+  .positions td:nth-child(4) {
+    max-width: 42vw;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .positions .name {
+    min-height: 40px;
+  }
+  .positions td:first-child .name > span:last-child,
+  .watch .name > span:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .filters label {
+    flex: 1 1 110px;
+    min-width: 0;
+  }
+  .filters label:first-child {
+    flex-basis: 100%;
+  }
+  .filters input,
+  .filters .btn {
+    width: 100%;
+    min-height: 42px;
+  }
+  .filters select {
+    min-height: 42px;
+  }
+  .range button {
+    min-height: 40px;
+  }
+  #scenario > div {
+    flex-wrap: wrap;
+  }
+  .stats strong,
+  .levels b {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 720px) {
+  .ticker .name {
+    gap: 7px;
+  }
+  .watch .value {
+    flex: none;
+  }
+  .watch .name > span:last-child,
+  .scan-table .name {
+    text-wrap: balance;
+  }
+  .instrument-title h2 {
+    text-wrap: balance;
+  }
+  #connection button {
+    min-height: 35px;
+  }
+  .choices button,
+  .btn,
+  .link {
+    min-height: 40px;
+  }
+  .tour .link {
+    min-height: 36px;
+  }
+  .rail button {
+    min-height: 41px;
+  }
+}
+@media (max-width: 360px) {
+  .watch .spark {
+    display: none;
+  }
+  .brand {
+    font-size: 21px;
+  }
+}
+@media (max-height: 480px) and (min-width: 520px) {
+  .filters label:first-child {
+    flex: 1 1 173px;
+  }
+  .filters label {
+    flex: 0 1 90px;
+  }
+  .filters .btn {
+    width: auto;
   }
 }

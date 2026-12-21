@@ -117,7 +117,10 @@ export function plot(el, dates, lines, format = pct) {
       ),
     );
   graph.onpointerdown = graph.onpointermove;
-  graph.onblur = graph.onpointerleave = () => (line.hidden = tip.hidden = true);
+  graph.onblur = () => (line.hidden = tip.hidden = true);
+  graph.onpointerleave = (event) => {
+    if (event.pointerType === "mouse") line.hidden = tip.hidden = true;
+  };
   graph.onfocus = () => show(i);
   graph.onkeydown = (e) => {
     if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {

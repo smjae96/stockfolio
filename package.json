@@ -13,6 +13,7 @@
     "connect": "node stocks.mjs --connect",
     "lab": "node server.mjs",
     "pretest": "npm run check && npm run build",
+    "test:mobile": "npm run build && node test/mobile.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
     "typescript": "5.9.3"
   }
 }

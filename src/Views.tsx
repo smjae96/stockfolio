@@ -4,7 +4,7 @@ import { STRATEGY_DEFINITIONS } from "../web/indicators.mjs";
 import { simulate } from "../web/research.mjs";
 import { isFreshTrade, screen } from "../web/signals.mjs";
 import { quoteLabel, kr, label } from "./market.ts";
-import type { Bar } from "./market.ts";
+import type { Bar, History } from "./market.ts";
 import {
   useDesk,
   Change,
@@ -133,10 +133,10 @@ export function Market({ test }: { test: boolean }) {
           <QuoteInfo quote={q} />
         </div>
         <div id="chart">
-          {!h?.bars || h.bars.length < 2 ? (
+          {test ? (
+            <Backtest key={id} data={h} />
+          ) : !h?.bars || h.bars.length < 2 ? (
             <Missing data={h} />
-          ) : test ? (
-            <Backtest bars={h.bars} source={h.source} />
           ) : (
             <Chart
               id={id}
@@ -161,17 +161,12 @@ export function Market({ test }: { test: boolean }) {
     </div>
   );
 }
-const Backtest = memo(function Backtest({
-  bars,
-  source,
-}: {
-  bars: Bar[];
-  source?: string;
-}) {
+const Backtest = memo(function Backtest({ data }: { data?: History }) {
+  const bars = data?.bars;
   const [rule, setRule] = useState({ key: "trendSma", days: 252, cost: 10 });
   const node = useRef<HTMLDivElement>(null);
   const results = useMemo(() => {
-    if (bars.length < 152) return null;
+    if (!bars || bars.length < 152) return null;
     return {
       active: simulate(bars, rule.key, rule.cost, rule.days),
       base: simulate(bars, "buyHold", rule.cost, rule.days),
@@ -189,11 +184,6 @@ const Backtest = memo(function Backtest({
         (n: number) => pct(n - 100),
       );
   }, [results]);
-  if (!results)
-    return (
-      <div className="empty">검증에는 완료된 일봉 152개 이상이 필요합니다.</div>
-    );
-  const { active, base } = results;
   return (
     <>
       <form
@@ -201,6 +191,7 @@ const Backtest = memo(function Backtest({
         className="filters"
         onSubmit={(e) => {
           e.preventDefault();
+          if (!results) return;
           const f = new FormData(e.currentTarget);
           setRule({
             key: String(f.get("strategy")),
@@ -241,7 +232,9 @@ const Backtest = memo(function Backtest({
             defaultValue={rule.cost}
           />
         </label>
-        <button className="btn primary">적용</button>
+        <button className="btn primary" disabled={!results}>
+          적용
+        </button>
       </form>
       <p>
         {
@@ -249,43 +242,55 @@ const Backtest = memo(function Backtest({
             .description
         }
       </p>
-      <div className="stats">
-        {Object.entries({
-          "전략 수익률": active.returnPct,
-          "단순 보유": base.returnPct,
-          "최대 낙폭": active.mdd,
-        }).map(([name, n]) => (
-          <div key={name}>
-            <small>{name}</small>
-            <strong>
-              <Change value={n} />
-            </strong>
-          </div>
-        ))}
-        <div>
-          <small>모의 체결</small>
-          <strong>{active.fills.length}회</strong>
+      {!bars ? (
+        <Missing data={data} />
+      ) : !results ? (
+        <div className="empty">
+          검증에는 완료된 일봉 152개 이상이 필요합니다.
         </div>
-      </div>
-      <div id="plot" ref={node} />
-      <div className="legend">
-        <span>
-          <i />
-          전략
-        </span>
-        <span>
-          <i className="dash" />
-          단순 보유
-        </span>
-        {date(active.dates[1])} – {date(active.dates.at(-1))}
-      </div>
-      <p className="origin">
-        {source} · {date(bars.at(-1)!.time)} 기준 · 거래소 현지 당일 제외
-      </p>
-      <p>
-        전일 종가 신호 → 다음 시가 모의 체결 · 마지막 종가 청산 · 양쪽 동일
-        비용. 실제 수익이 아닙니다.
-      </p>
+      ) : (
+        <>
+          <div className="stats">
+            {Object.entries({
+              "전략 수익률": results.active.returnPct,
+              "단순 보유": results.base.returnPct,
+              "최대 낙폭": results.active.mdd,
+            }).map(([name, n]) => (
+              <div key={name}>
+                <small>{name}</small>
+                <strong>
+                  <Change value={n} />
+                </strong>
+              </div>
+            ))}
+            <div>
+              <small>모의 체결</small>
+              <strong>{results.active.fills.length}회</strong>
+            </div>
+          </div>
+          <div id="plot" ref={node} />
+          <div className="legend">
+            <span>
+              <i />
+              전략
+            </span>
+            <span>
+              <i className="dash" />
+              단순 보유
+            </span>
+            {date(results.active.dates[1])} –{" "}
+            {date(results.active.dates.at(-1))}
+          </div>
+          <p className="origin">
+            {data.source} · {date(bars.at(-1)!.time)} 기준 · 거래소 현지 당일
+            제외
+          </p>
+          <p>
+            전일 종가 신호 → 다음 시가 모의 체결 · 마지막 종가 청산 · 양쪽 동일
+            비용. 실제 수익이 아닙니다.
+          </p>
+        </>
+      )}
     </>
   );
 });
@@ -324,7 +329,7 @@ export function Scanner() {
   return (
     <>
       <section className="card panel">
-        <div className="flex">
+        <div className="flex" data-tour="scan">
           <h2>관심 목록에서 찾은 후보</h2>
           <span id="count">
             관심 {watch.length} · 평가 {rows.filter((r) => r.score >= 0).length}{" "}
@@ -332,7 +337,7 @@ export function Scanner() {
           </span>
         </div>
         <div className="scroll">
-          <table>
+          <table className="scan-table">
             <thead>
               <tr>
                 <th>종목 · 일봉 기준일</th>
@@ -359,7 +364,7 @@ export function Scanner() {
                     {money(id, q?.price)}
                     <small>{quoteLabel(q)}</small>
                   </td>
-                  <td>
+                  <td data-label="일치 조건">
                     {reason ||
                       (matches.length
                         ? matches.map((m) => (
@@ -369,9 +374,11 @@ export function Scanner() {
                           ))
                         : "해당 없음")}
                   </td>
-                  <td>{fmt(x?.rsi14, 1)}</td>
-                  <td>{x ? fmt(x.atrPercent, 2) + "%" : "—"}</td>
-                  <td>
+                  <td data-label="RSI 14">{fmt(x?.rsi14, 1)}</td>
+                  <td data-label="ATR 14">
+                    {x ? fmt(x.atrPercent, 2) + "%" : "—"}
+                  </td>
+                  <td data-label="최근 체결">
                     {reason
                       ? "평가 보류"
                       : confirmed
